@@ -1,37 +1,29 @@
-// Service worker très simple : il met les fichiers principaux en cache
-// pour permettre de rouvrir l'application sans connexion internet.
-const CACHE_NAME = "mes-enveloppes-v2";
-const FILES_TO_CACHE = [
-  "./",
-  "./index.html",
-  "./style.css",
-  "./app.js",
-  "./manifest.webmanifest",
-  "./icon.svg"
-];
+/*
+  Transition hors Service Worker.
 
+  Cette version remplace l'ancien Service Worker, supprime ses caches
+  et se désinscrit immédiatement. L'application utilisera ensuite les
+  fichiers directement depuis GitHub Pages : les mises à jour seront
+  visibles après un simple rechargement, sans cache applicatif persistant.
+*/
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE))
-  );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-    ))
-  );
-  self.clients.claim();
-});
+  event.waitUntil((async () => {
+    // On supprime uniquement les caches de Mes enveloppes.
+    const cacheNames = await caches.keys();
+    await Promise.all(
+      cacheNames
+        .filter(name => name.startsWith("mes-enveloppes-"))
+        .map(name => caches.delete(name))
+    );
 
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+    // On retire le Service Worker : il ne sera plus utilisé.
+    await self.registration.unregister();
 
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      return cached || fetch(event.request);
-    })
-  );
+    // On laisse les pages ouvertes terminer leur transition.
+    await self.clients.claim();
+  })());
 });

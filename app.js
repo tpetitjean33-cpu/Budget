@@ -453,12 +453,6 @@ document.getElementById("savings-budget").addEventListener("input", event => {
    des données récupérées dans localStorage. */
 renderEverything();
 
-// Service worker : permet de garder l'application accessible hors ligne
-// après son premier chargement, si elle est hébergée en HTTPS.
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(error => {
-      console.warn("Service worker non installé :", error);
-    });
-  });
-}
+// Le Service Worker est volontairement désactivé.
+// L'application charge directement les fichiers depuis GitHub Pages.
+// Cela évite que Safari conserve une ancienne version pendant le développement.
