@@ -1,0 +1,202 @@
+/* ---------------------------------------------------------
+   STYLE GÉNÉRAL
+   Les couleurs et espacements principaux sont regroupés ici.
+   --------------------------------------------------------- */
+:root {
+  --background: #f6f7fb;
+  --surface: #ffffff;
+  --text: #202432;
+  --muted: #858b9a;
+  --border: #eceef3;
+  --primary: #5267d9;
+  --shadow: 0 8px 28px rgba(35, 43, 75, 0.055);
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+.app {
+  width: min(100%, 760px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 28px 22px 110px;
+}
+
+/* En-tête et navigation entre les mois */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 34px;
+}
+.eyebrow {
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
+.month-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.month-label { min-width: 112px; text-align: center; }
+.month-label strong { display: block; font-size: 12px; }
+.month-label span { display: block; min-height: 12px; margin-top: 3px; color: var(--muted); font-size: 9px; }
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 10px;
+  background: #f2f3f8;
+  color: #42495b;
+  font-size: 23px;
+  line-height: 1;
+}
+
+/* Titres de section et bouton d'ajout */
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+.section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+.section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.primary-button {
+  border: 0;
+  border-radius: 13px;
+  padding: 12px 16px;
+  background: var(--primary);
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 5px 12px rgba(82, 103, 217, .2);
+}
+.primary-button:active { transform: scale(.98); }
+
+/* Les quatre cartes carrées des catégories */
+.category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.category-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 17px;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.category-card.survie { background: #e8f3e9; --accent: #347b49; --track: #cbdFce; }
+.category-card.sorties { background: #fff0e3; --accent: #b96b2c; --track: #f1d8c2; }
+.category-card.loisirs { background: #ebedfb; --accent: #5864b0; --track: #d1d5ef; }
+.category-card.extras { background: #f6eafa; --accent: #985c91; --track: #e9d4e8; }
+.card-top { display: flex; align-items: center; justify-content: space-between; color: var(--accent); }
+.card-name { margin: 0; font-size: 14px; font-weight: 750; }
+.category-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 11px; background: rgba(255,255,255,.58); font-size: 17px; }
+.card-amount { margin: 10px 0 2px; color: var(--text); font-size: clamp(23px, 5vw, 30px); font-weight: 800; letter-spacing: -1.1px; white-space: nowrap; }
+.card-budget { color: var(--accent); font-size: 11px; }
+.progress-track { width: 100%; height: 7px; margin-top: 13px; overflow: hidden; border-radius: 20px; background: var(--track); }
+.progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+.card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; color: var(--accent); font-size: 10px; font-weight: 700; }
+.over-budget { color: #c44b4b !important; }
+
+/* Carte épargne, plus basse que les cartes de catégories */
+.savings-card {
+  margin-top: 14px;
+  padding: 17px 19px;
+  border-radius: var(--radius);
+  background: #e8f0fa;
+  color: #386b9d;
+}
+.savings-topline, .savings-title, .savings-amounts { display: flex; align-items: center; justify-content: space-between; }
+.savings-title { justify-content: flex-start; gap: 10px; }
+.savings-title h3 { margin: 0; color: var(--text); font-size: 14px; }
+.savings-title p { margin: 3px 0 0; color: #6385a7; font-size: 10px; }
+.savings-topline > strong { font-size: 13px; }
+.savings-amounts { align-items: baseline; justify-content: flex-start; gap: 7px; margin-top: 12px; }
+.savings-amounts strong { color: var(--text); font-size: 23px; letter-spacing: -.6px; }
+.savings-amounts span { font-size: 11px; }
+.savings-track { height: 8px; margin-top: 10px; background: #cbdbea; }
+.savings-track .progress-fill { background: #477eaf; }
+
+/* Liste des dernières opérations */
+.recent-section { margin-top: 29px; }
+.compact { margin-bottom: 10px; }
+.operation-list { display: grid; gap: 8px; }
+.operation-row { display: flex; align-items: center; gap: 11px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.operation-symbol { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 12px; background: #f1f2f8; }
+.operation-description { flex: 1; min-width: 0; }
+.operation-description strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.operation-description small { color: var(--muted); font-size: 10px; }
+.operation-value { font-size: 12px; font-weight: 800; white-space: nowrap; }
+.empty-state { padding: 16px; text-align: center; color: var(--muted); background: white; border: 1px dashed var(--border); border-radius: 14px; font-size: 12px; }
+
+/* Deuxième page : saisie des budgets */
+.page { display: none; }
+.page.active { display: block; animation: appear .2s ease; }
+@keyframes appear { from { opacity: .5; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.settings-card { padding: 7px 17px; background: white; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--border); }
+.field-description { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.field-description strong { display: block; font-size: 13px; }
+.field-description small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+.amount-input { display: flex; align-items: center; gap: 5px; width: 105px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 11px; background: #fafbfe; }
+.amount-input input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; text-align: right; font-weight: 700; }
+.amount-input span { color: var(--muted); font-size: 12px; }
+.settings-divider { height: 1px; margin: 4px 0; background: var(--border); }
+.savings-setting { border-bottom: 0; }
+.save-hint { margin: 0; padding: 4px 0 13px; color: var(--muted); font-size: 10px; }
+.info-note { display: flex; gap: 10px; margin-top: 15px; padding: 14px; border-radius: 14px; background: #eef1fb; color: #66719e; font-size: 11px; line-height: 1.5; }
+.info-note p { margin: 0; }
+
+/* Navigation en bas de l'écran */
+.bottom-nav { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; display: flex; justify-content: center; gap: 45px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.94); border-top: 1px solid var(--border); backdrop-filter: blur(12px); }
+.nav-button { display: grid; justify-items: center; gap: 3px; min-width: 75px; border: 0; background: transparent; color: #9a9eaa; }
+.nav-button span { font-size: 21px; }
+.nav-button small { font-size: 10px; font-weight: 700; }
+.nav-button.active { color: var(--primary); }
+
+/* Fenêtres modales */
+.modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: end center; padding: 18px; background: rgba(25, 30, 47, .38); }
+.modal-backdrop.hidden { display: none; }
+.modal { width: min(100%, 470px); padding: 22px; border-radius: 24px; background: white; box-shadow: 0 20px 60px rgba(20,25,45,.2); animation: appear .2s ease; }
+.modal-heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+.modal h2 { margin: 0; font-size: 21px; }
+.close-modal { font-size: 21px; }
+.form-label { display: block; margin: 14px 0 7px; color: #656b7b; font-size: 11px; font-weight: 700; }
+.modal select, .modal input[type="text"] { width: 100%; padding: 13px; border: 1px solid var(--border); border-radius: 12px; outline-color: var(--primary); background: #fafbfe; color: var(--text); }
+.large-amount-input { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 12px; background: #fafbfe; }
+.large-amount-input input { width: 100%; border: 0; outline: 0; background: transparent; font-size: 23px; font-weight: 800; }
+.large-amount-input span { color: var(--muted); }
+.full-width { width: 100%; margin-top: 22px; padding: 15px; }
+.confirm-modal { text-align: center; margin-bottom: 12vh; }
+.warning-icon { display: grid; place-items: center; width: 43px; height: 43px; margin: 0 auto 13px; border-radius: 50%; background: #fff0e3; color: #b96b2c; font-size: 22px; font-weight: 800; }
+.confirm-modal h2 { font-size: 19px; }
+.confirm-modal p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.confirm-modal .warning-text { color: #bf5555; font-weight: 700; }
+.modal-actions { display: flex; gap: 9px; margin-top: 20px; }
+.modal-actions button { flex: 1; padding: 13px; border: 0; border-radius: 12px; font-size: 12px; font-weight: 800; }
+.secondary-button { background: #f0f1f6; color: #51586a; }
+.danger-button { background: #d85d5d; color: white; }
+
+@media (max-width: 420px) {
+  .app { padding: 22px 15px 105px; }
+  .topbar { flex-direction: column; }
+  .month-switcher { align-self: flex-start; }
+  .category-card { padding: 14px; }
+  .card-amount { font-size: 25px; }
+}

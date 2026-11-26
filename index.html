@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Mes enveloppes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">MON CARNET DE COMPTE</p>
+        <h1>Mes enveloppes</h1>
+      </div>
+      <div class="month-switcher" aria-label="Changer de mois">
+        <button class="icon-button" id="previous-month" aria-label="Mois précédent">‹</button>
+        <div class="month-label">
+          <strong id="month-name">Novembre 2026</strong>
+          <span id="month-status"></span>
+        </div>
+        <button class="icon-button" id="next-month" aria-label="Mois suivant">›</button>
+      </div>
+    </header>
+
+    <!-- PAGE 1 : aperçu des enveloppes -->
+    <section id="overview-page" class="page active">
+      <div class="section-heading">
+        <div>
+          <h2>Mes budgets</h2>
+          <p>Ce que tu as utilisé ce mois-ci</p>
+        </div>
+        <button class="primary-button" id="add-operation">＋ Ajouter</button>
+      </div>
+
+      <div id="category-cards" class="category-grid"></div>
+
+      <section class="savings-card">
+        <div class="savings-topline">
+          <div class="savings-title">
+            <span class="category-icon">♧</span>
+            <div>
+              <h3>Épargne</h3>
+              <p>Progression de ton objectif</p>
+            </div>
+          </div>
+          <strong id="savings-percent">0 %</strong>
+        </div>
+        <div class="savings-amounts">
+          <strong id="savings-current">0 €</strong>
+          <span id="savings-target">sur 0 €</span>
+        </div>
+        <div class="progress-track savings-track">
+          <div class="progress-fill" id="savings-progress"></div>
+        </div>
+      </section>
+
+      <section class="recent-section">
+        <div class="section-heading compact">
+          <div>
+            <h2>Dernières opérations</h2>
+            <p>Les mouvements de ce mois</p>
+          </div>
+        </div>
+        <div id="operation-list" class="operation-list">
+          <p class="empty-state">Aucune opération pour le moment.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- PAGE 2 : budgets et objectif à saisir -->
+    <section id="budgets-page" class="page">
+      <div class="section-heading">
+        <div>
+          <h2>Mes paramètres</h2>
+          <p>Définis tes enveloppes pour ce mois</p>
+        </div>
+      </div>
+      <div class="settings-card">
+        <div id="budget-fields"></div>
+        <div class="settings-divider"></div>
+        <div class="field-row savings-setting">
+          <div class="field-description">
+            <span class="category-icon">♧</span>
+            <div><strong>Objectif d'épargne</strong><small>Montant que tu souhaites mettre de côté</small></div>
+          </div>
+          <label class="amount-input">
+            <input id="savings-budget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+            <span>€</span>
+          </label>
+        </div>
+        <p class="save-hint" id="save-hint">Tes modifications sont enregistrées automatiquement.</p>
+      </div>
+      <div class="info-note">
+        <span>ⓘ</span>
+        <p>Les budgets sont propres au mois sélectionné. Changer de mois réinitialise les opérations et les budgets après confirmation.</p>
+      </div>
+    </section>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button class="nav-button active" data-page="overview-page">
+        <span>▦</span><small>Enveloppes</small>
+      </button>
+      <button class="nav-button" data-page="budgets-page">
+        <span>☷</span><small>Budgets</small>
+      </button>
+    </nav>
+  </main>
+
+  <!-- Fenêtre pour ajouter une dépense ou un versement d'épargne -->
+  <div class="modal-backdrop hidden" id="operation-modal">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-heading">
+        <div><p class="eyebrow">NOUVEAU MOUVEMENT</p><h2 id="modal-title">Ajouter une opération</h2></div>
+        <button class="icon-button close-modal" aria-label="Fermer">×</button>
+      </div>
+      <form id="operation-form">
+        <label class="form-label" for="operation-type">Type d'opération</label>
+        <select id="operation-type">
+          <option value="expense">Dépense</option>
+          <option value="saving">Versement épargne</option>
+        </select>
+
+        <div id="category-field">
+          <label class="form-label" for="operation-category">Catégorie</label>
+          <select id="operation-category">
+            <option value="survie">Survie</option>
+            <option value="sorties">Sorties</option>
+            <option value="loisirs">Loisirs</option>
+            <option value="extras">Extras</option>
+          </select>
+        </div>
+
+        <label class="form-label" for="operation-amount">Montant</label>
+        <div class="large-amount-input">
+          <input id="operation-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required>
+          <span>€</span>
+        </div>
+        <label class="form-label" for="operation-note">Note (facultatif)</label>
+        <input id="operation-note" type="text" maxlength="50" placeholder="Ex. : courses, cinéma…">
+        <button class="primary-button full-width" type="submit">Enregistrer</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Confirmation obligatoire avant de repartir sur un autre mois -->
+  <div class="modal-backdrop hidden" id="month-modal">
+    <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="month-modal-title">
+      <div class="warning-icon">!</div>
+      <h2 id="month-modal-title">Changer de mois ?</h2>
+      <p id="month-modal-message">Les données du mois actuel vont être effacées.</p>
+      <p class="warning-text">Cette action est irréversible.</p>
+      <div class="modal-actions">
+        <button class="secondary-button" id="cancel-month">Annuler</button>
+        <button class="danger-button" id="confirm-month">Confirmer</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

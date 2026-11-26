@@ -1,0 +1,393 @@
+/* =========================================================
+   MES ENVELOPPES — JavaScript
+   Ce fichier gère les données et les actions de l'application.
+
+   Pour t'y retrouver :
+   1. Les catégories
+   2. Les données du mois
+   3. Le stockage local (localStorage)
+   4. Les calculs et l'affichage
+   5. Les opérations
+   6. Le changement de mois
+   7. Les événements et le démarrage
+   ========================================================= */
+
+
+/* 1. LES CATÉGORIES
+   Chaque catégorie possède un identifiant, un nom et une icône.
+   L'identifiant sert à retrouver ses dépenses dans les données. */
+const CATEGORIES = [
+  { id: "survie", name: "Survie", icon: "⌂", className: "survie" },
+  { id: "sorties", name: "Sorties", icon: "☕", className: "sorties" },
+  { id: "loisirs", name: "Loisirs", icon: "♫", className: "loisirs" },
+  { id: "extras", name: "Extras", icon: "◇", className: "extras" }
+];
+
+
+/* 2. LES DONNÉES DU MOIS
+   On ne conserve volontairement qu'un seul mois à la fois.
+   Un mois contient les budgets, l'objectif d'épargne et les opérations. */
+const STORAGE_KEY = "mes-enveloppes-data";
+
+function getCurrentMonthKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function createEmptyMonth(monthKey) {
+  const budgets = {};
+  CATEGORIES.forEach(category => {
+    budgets[category.id] = 0;
+  });
+
+  return {
+    month: monthKey,
+    budgets: budgets,
+    savingsGoal: 0,
+    operations: []
+  };
+}
+
+// On essaie de récupérer les données déjà enregistrées dans ce navigateur.
+function loadData() {
+  const savedData = localStorage.getItem(STORAGE_KEY);
+
+  if (savedData) {
+    try {
+      return JSON.parse(savedData);
+    } catch (error) {
+      console.warn("Les données sauvegardées sont illisibles.", error);
+    }
+  }
+
+  return createEmptyMonth(getCurrentMonthKey());
+}
+
+let monthData = loadData();
+
+
+/* 3. STOCKAGE LOCAL
+   localStorage garde les données dans le navigateur.
+   Elles restent présentes après fermeture de la page, sur cet appareil. */
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(monthData));
+}
+
+
+/* 4. PETITES FONCTIONS UTILES */
+function formatMoney(amount) {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 2
+  }).format(amount);
+}
+
+function getMonthDate(monthKey) {
+  const [year, month] = monthKey.split("-").map(Number);
+  return new Date(year, month - 1, 1);
+}
+
+function formatMonth(monthKey) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    month: "long",
+    year: "numeric"
+  }).format(getMonthDate(monthKey));
+}
+
+function getNextMonthKey(monthKey, offset) {
+  const date = getMonthDate(monthKey);
+  date.setMonth(date.getMonth() + offset);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getCategorySpent(categoryId) {
+  // On additionne uniquement les dépenses de la catégorie demandée.
+  return monthData.operations
+    .filter(operation => operation.type === "expense" && operation.category === categoryId)
+    .reduce((total, operation) => total + operation.amount, 0);
+}
+
+function getSavingsTotal() {
+  // Les versements d'épargne sont séparés des quatre catégories de dépenses.
+  return monthData.operations
+    .filter(operation => operation.type === "saving")
+    .reduce((total, operation) => total + operation.amount, 0);
+}
+
+
+/* 5. AFFICHAGE DE LA PAGE 1 */
+function renderMonthHeader() {
+  document.getElementById("month-name").textContent = formatMonth(monthData.month);
+
+  const isCurrentMonth = monthData.month === getCurrentMonthKey();
+  document.getElementById("month-status").textContent = isCurrentMonth ? "Mois en cours" : "Mois sélectionné";
+}
+
+function renderCategoryCards() {
+  const container = document.getElementById("category-cards");
+
+  // On fabrique une carte HTML pour chaque catégorie définie au début du fichier.
+  container.innerHTML = CATEGORIES.map(category => {
+    const spent = getCategorySpent(category.id);
+    const budget = Number(monthData.budgets[category.id]) || 0;
+
+    // Si le budget est à zéro, on affiche 0 % plutôt que de diviser par zéro.
+    const percentage = budget > 0 ? (spent / budget) * 100 : 0;
+    const barWidth = Math.min(percentage, 100);
+    const isOverBudget = budget > 0 && spent > budget;
+
+    return `
+      <article class="category-card ${category.className}">
+        <div class="card-top">
+          <h3 class="card-name">${category.name}</h3>
+          <span class="category-icon">${category.icon}</span>
+        </div>
+        <div>
+          <p class="card-amount">${formatMoney(spent)}</p>
+          <span class="card-budget">sur ${formatMoney(budget)}</span>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${barWidth}%"></div>
+          </div>
+          <div class="card-bottom">
+            <span class="${isOverBudget ? "over-budget" : ""}">${Math.round(percentage)} % utilisé</span>
+            <span>${isOverBudget ? "Budget dépassé" : formatMoney(Math.max(budget - spent, 0)) + " restant"}</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderSavings() {
+  const saved = getSavingsTotal();
+  const goal = Number(monthData.savingsGoal) || 0;
+  const percentage = goal > 0 ? (saved / goal) * 100 : 0;
+
+  document.getElementById("savings-current").textContent = formatMoney(saved);
+  document.getElementById("savings-target").textContent = `sur ${formatMoney(goal)}`;
+  document.getElementById("savings-percent").textContent = `${Math.round(percentage)} %`;
+  document.getElementById("savings-progress").style.width = `${Math.min(percentage, 100)}%`;
+}
+
+function renderOperations() {
+  const container = document.getElementById("operation-list");
+
+  if (monthData.operations.length === 0) {
+    container.innerHTML = '<p class="empty-state">Aucune opération pour le moment.</p>';
+    return;
+  }
+
+  // Les opérations les plus récentes sont affichées en premier.
+  const latestOperations = [...monthData.operations].reverse().slice(0, 8);
+
+  container.innerHTML = latestOperations.map(operation => {
+    const isSaving = operation.type === "saving";
+    const category = CATEGORIES.find(item => item.id === operation.category);
+    const label = isSaving ? "Versement épargne" : category.name;
+    const icon = isSaving ? "♧" : category.icon;
+    const note = operation.note || label;
+
+    return `
+      <div class="operation-row">
+        <span class="operation-symbol">${icon}</span>
+        <div class="operation-description">
+          <strong>${escapeHTML(note)}</strong>
+          <small>${label}</small>
+        </div>
+        <span class="operation-value">${formatMoney(operation.amount)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+// Empêche une note contenant du HTML de modifier la page.
+function escapeHTML(text) {
+  return String(text).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  }[character]));
+}
+
+
+/* 6. AFFICHAGE DE LA PAGE 2 : LES BUDGETS */
+function renderBudgetFields() {
+  const container = document.getElementById("budget-fields");
+
+  container.innerHTML = CATEGORIES.map(category => `
+    <div class="field-row">
+      <div class="field-description">
+        <span class="category-icon">${category.icon}</span>
+        <div><strong>${category.name}</strong><small>Budget prévu pour ce mois</small></div>
+      </div>
+      <label class="amount-input">
+        <input type="number" min="0" step="0.01" inputmode="decimal"
+          data-budget="${category.id}" aria-label="Budget ${category.name}">
+        <span>€</span>
+      </label>
+    </div>
+  `).join("");
+
+  // On remet les valeurs du mois dans les champs.
+  CATEGORIES.forEach(category => {
+    const input = document.querySelector(`[data-budget="${category.id}"]`);
+    input.value = monthData.budgets[category.id] || "";
+  });
+
+  document.getElementById("savings-budget").value = monthData.savingsGoal || "";
+}
+
+function renderEverything() {
+  renderMonthHeader();
+  renderCategoryCards();
+  renderSavings();
+  renderOperations();
+  renderBudgetFields();
+}
+
+
+/* 7. AJOUT D'UNE OPÉRATION */
+const operationModal = document.getElementById("operation-modal");
+const operationType = document.getElementById("operation-type");
+const categoryField = document.getElementById("category-field");
+
+function openOperationModal() {
+  document.getElementById("operation-form").reset();
+  categoryField.style.display = "block";
+  operationModal.classList.remove("hidden");
+  document.getElementById("operation-amount").focus();
+}
+
+function closeOperationModal() {
+  operationModal.classList.add("hidden");
+}
+
+// L'épargne n'est pas une catégorie de dépense : on masque donc le choix de catégorie.
+operationType.addEventListener("change", () => {
+  categoryField.style.display = operationType.value === "saving" ? "none" : "block";
+});
+
+document.getElementById("operation-form").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const amount = Number(document.getElementById("operation-amount").value);
+  const type = operationType.value;
+  const category = document.getElementById("operation-category").value;
+  const note = document.getElementById("operation-note").value.trim();
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    alert("Entre un montant supérieur à zéro.");
+    return;
+  }
+
+  // On ajoute une nouvelle opération dans le tableau du mois.
+  monthData.operations.push({
+    type: type,
+    category: type === "expense" ? category : null,
+    amount: amount,
+    note: note,
+    createdAt: new Date().toISOString()
+  });
+
+  saveData();
+  renderEverything();
+  closeOperationModal();
+});
+
+
+/* 8. CHANGEMENT DE MOIS
+   La confirmation est volontairement obligatoire : confirmer efface
+   les budgets et opérations du mois affiché et crée un mois vierge. */
+let monthToOpen = null;
+const monthModal = document.getElementById("month-modal");
+
+function askToChangeMonth(offset) {
+  monthToOpen = getNextMonthKey(monthData.month, offset);
+  document.getElementById("month-modal-message").textContent =
+    `Les budgets, dépenses et versements d'épargne de ${formatMonth(monthData.month)} seront effacés. Le mois ${formatMonth(monthToOpen)} commencera avec des valeurs à zéro.`;
+  monthModal.classList.remove("hidden");
+}
+
+function cancelMonthChange() {
+  monthToOpen = null;
+  monthModal.classList.add("hidden");
+}
+
+function confirmMonthChange() {
+  if (!monthToOpen) return;
+
+  // On remplace toutes les données par un nouveau mois vide.
+  monthData = createEmptyMonth(monthToOpen);
+  saveData();
+  renderEverything();
+
+  monthToOpen = null;
+  monthModal.classList.add("hidden");
+}
+
+
+/* 9. NAVIGATION ENTRE LES DEUX PAGES */
+function showPage(pageId) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.toggle("active", page.id === pageId);
+  });
+
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === pageId);
+  });
+}
+
+
+/* 10. ÉVÉNEMENTS DES BOUTONS ET DES CHAMPS */
+// Bouton pour ajouter une opération et fermeture de la fenêtre.
+document.getElementById("add-operation").addEventListener("click", openOperationModal);
+document.querySelector(".close-modal").addEventListener("click", closeOperationModal);
+operationModal.addEventListener("click", event => {
+  if (event.target === operationModal) closeOperationModal();
+});
+
+// Flèches de mois et confirmation.
+document.getElementById("previous-month").addEventListener("click", () => askToChangeMonth(-1));
+document.getElementById("next-month").addEventListener("click", () => askToChangeMonth(1));
+document.getElementById("cancel-month").addEventListener("click", cancelMonthChange);
+document.getElementById("confirm-month").addEventListener("click", confirmMonthChange);
+monthModal.addEventListener("click", event => {
+  if (event.target === monthModal) cancelMonthChange();
+});
+
+// Navigation en bas de l'écran.
+document.querySelectorAll(".nav-button").forEach(button => {
+  button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+// Dès qu'un budget est modifié, on sauvegarde et on actualise les cartes.
+document.getElementById("budget-fields").addEventListener("input", event => {
+  const categoryId = event.target.dataset.budget;
+  if (!categoryId) return;
+
+  monthData.budgets[categoryId] = Math.max(0, Number(event.target.value) || 0);
+  saveData();
+  renderCategoryCards();
+});
+
+// Même principe pour l'objectif d'épargne.
+document.getElementById("savings-budget").addEventListener("input", event => {
+  monthData.savingsGoal = Math.max(0, Number(event.target.value) || 0);
+  saveData();
+  renderSavings();
+});
+
+
+/* 11. DÉMARRAGE
+   Quand le navigateur ouvre l'application, on dessine l'écran à partir
+   des données récupérées dans localStorage. */
+renderEverything();
+
+// Service worker : permet de garder l'application accessible hors ligne
+// après son premier chargement, si elle est hébergée en HTTPS.
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.warn("Service worker non installé :", error);
+    });
+  });
+}
