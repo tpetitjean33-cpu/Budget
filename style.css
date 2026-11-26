@@ -164,8 +164,8 @@ h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
 .info-note p { margin: 0; }
 
 /* Navigation en bas de l'écran */
-.bottom-nav { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; display: flex; justify-content: center; gap: 45px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.94); border-top: 1px solid var(--border); backdrop-filter: blur(12px); }
-.nav-button { display: grid; justify-items: center; gap: 3px; min-width: 75px; border: 0; background: transparent; color: #9a9eaa; }
+.bottom-nav { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.94); border-top: 1px solid var(--border); backdrop-filter: blur(12px); }
+.nav-button { display: grid; justify-items: center; gap: 3px; flex: 1; min-width: 0; border: 0; background: transparent; color: #9a9eaa; }
 .nav-button span { font-size: 21px; }
 .nav-button small { font-size: 10px; font-weight: 700; }
 .nav-button.active { color: var(--primary); }

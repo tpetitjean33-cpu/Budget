@@ -26,17 +26,20 @@
       </div>
     </header>
 
-    <!-- PAGE 1 : aperçu des enveloppes -->
+    <!-- PAGE 1 : accueil avec uniquement les cartes des catégories -->
     <section id="overview-page" class="page active">
+      <div id="category-cards" class="category-grid"></div>
+    </section>
+
+    <!-- PAGE 3 : épargne et opérations du mois -->
+    <section id="operations-page" class="page">
       <div class="section-heading">
         <div>
-          <h2>Mes budgets</h2>
-          <p>Ce que tu as utilisé ce mois-ci</p>
+          <h2>Mes opérations</h2>
+          <p>Les mouvements de ce mois</p>
         </div>
         <button class="primary-button" id="add-operation">＋ Ajouter</button>
       </div>
-
-      <div id="category-cards" class="category-grid"></div>
 
       <section class="savings-card">
         <div class="savings-topline">
@@ -61,8 +64,8 @@
       <section class="recent-section">
         <div class="section-heading compact">
           <div>
-            <h2>Dernières opérations</h2>
-            <p>Les mouvements de ce mois</p>
+            <h2>Historique</h2>
+            <p>Les opérations enregistrées ce mois-ci</p>
           </div>
         </div>
         <div id="operation-list" class="operation-list">
@@ -102,10 +105,13 @@
 
     <nav class="bottom-nav" aria-label="Navigation principale">
       <button class="nav-button active" data-page="overview-page">
-        <span>▦</span><small>Enveloppes</small>
+        <span>⌂</span><small>Accueil</small>
       </button>
       <button class="nav-button" data-page="budgets-page">
         <span>☷</span><small>Budgets</small>
+      </button>
+      <button class="nav-button" data-page="operations-page">
+        <span>≡</span><small>Opérations</small>
       </button>
     </nav>
   </main>

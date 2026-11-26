@@ -371,7 +371,7 @@ function confirmMonthChange() {
 }
 
 
-/* 10. NAVIGATION ENTRE LES DEUX PAGES */
+/* 10. NAVIGATION ENTRE LES TROIS PAGES */
 function showPage(pageId) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.toggle("active", page.id === pageId);
