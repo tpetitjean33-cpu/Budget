@@ -200,3 +200,29 @@ h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
   .category-card { padding: 14px; }
   .card-amount { font-size: 25px; }
 }
+
+
+/* Interactions : cartes cliquables et suppression des opérations */
+.category-card {
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.category-card:hover { transform: translateY(-2px); }
+.category-card:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.delete-operation {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #c64f4f;
+  font-size: 21px;
+  line-height: 1;
+}
+.delete-operation:hover { background: #fbdada; }

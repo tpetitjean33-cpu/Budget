@@ -146,6 +146,20 @@
     </section>
   </div>
 
+  <!-- Confirmation avant la suppression d'une opération -->
+  <div class="modal-backdrop hidden" id="delete-modal">
+    <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="warning-icon">!</div>
+      <h2 id="delete-modal-title">Supprimer cette opération ?</h2>
+      <p id="delete-modal-message">Cette opération sera supprimée.</p>
+      <p class="warning-text">Cette action est irréversible.</p>
+      <div class="modal-actions">
+        <button class="secondary-button" id="cancel-delete">Annuler</button>
+        <button class="danger-button" id="confirm-delete">Supprimer</button>
+      </div>
+    </section>
+  </div>
+
   <!-- Confirmation obligatoire avant de repartir sur un autre mois -->
   <div class="modal-backdrop hidden" id="month-modal">
     <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="month-modal-title">

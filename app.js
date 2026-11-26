@@ -138,7 +138,7 @@ function renderCategoryCards() {
     const isOverBudget = budget > 0 && spent > budget;
 
     return `
-      <article class="category-card ${category.className}">
+      <article class="category-card ${category.className}" role="button" tabindex="0" data-category="${category.id}" aria-label="Ajouter une dépense dans ${category.name}">
         <div class="card-top">
           <h3 class="card-name">${category.name}</h3>
           <span class="category-icon">${category.icon}</span>
@@ -178,14 +178,17 @@ function renderOperations() {
     return;
   }
 
-  // Les opérations les plus récentes sont affichées en premier.
-  const latestOperations = [...monthData.operations].reverse().slice(0, 8);
+  // On conserve l'index d'origine pour supprimer la bonne opération.
+  const latestOperations = monthData.operations
+    .map((operation, index) => ({ operation, index }))
+    .reverse()
+    .slice(0, 8);
 
-  container.innerHTML = latestOperations.map(operation => {
+  container.innerHTML = latestOperations.map(({ operation, index }) => {
     const isSaving = operation.type === "saving";
     const category = CATEGORIES.find(item => item.id === operation.category);
-    const label = isSaving ? "Versement épargne" : category.name;
-    const icon = isSaving ? "♧" : category.icon;
+    const label = isSaving ? "Versement épargne" : (category ? category.name : "Dépense");
+    const icon = isSaving ? "♧" : (category ? category.icon : "•");
     const note = operation.note || label;
 
     return `
@@ -196,11 +199,12 @@ function renderOperations() {
           <small>${label}</small>
         </div>
         <span class="operation-value">${formatMoney(operation.amount)}</span>
+        <button class="delete-operation" type="button" data-operation-index="${index}"
+          aria-label="Supprimer ${escapeHTML(note)}" title="Supprimer">×</button>
       </div>
     `;
   }).join("");
 }
-
 // Empêche une note contenant du HTML de modifier la page.
 function escapeHTML(text) {
   return String(text).replace(/[&<>"']/g, character => ({
@@ -250,9 +254,16 @@ const operationModal = document.getElementById("operation-modal");
 const operationType = document.getElementById("operation-type");
 const categoryField = document.getElementById("category-field");
 
-function openOperationModal() {
+function openOperationModal(categoryId = null) {
   document.getElementById("operation-form").reset();
+  operationType.value = "expense";
   categoryField.style.display = "block";
+
+  // Si l'ouverture vient d'une carte, on présélectionne sa catégorie.
+  if (categoryId) {
+    document.getElementById("operation-category").value = categoryId;
+  }
+
   operationModal.classList.remove("hidden");
   document.getElementById("operation-amount").focus();
 }
@@ -294,7 +305,42 @@ document.getElementById("operation-form").addEventListener("submit", event => {
 });
 
 
-/* 8. CHANGEMENT DE MOIS
+/* 8. SUPPRESSION D'UNE OPÉRATION
+   Une confirmation évite les suppressions accidentelles. */
+const deleteModal = document.getElementById("delete-modal");
+let operationToDelete = null;
+
+function askToDeleteOperation(index) {
+  operationToDelete = index;
+  const operation = monthData.operations[index];
+  const description = operation.note || (
+    operation.type === "saving" ? "Versement épargne" :
+    (CATEGORIES.find(item => item.id === operation.category)?.name || "Dépense")
+  );
+
+  document.getElementById("delete-modal-message").textContent =
+    `L'opération « ${description} » de ${formatMoney(operation.amount)} sera supprimée.`;
+  deleteModal.classList.remove("hidden");
+}
+
+function cancelDeleteOperation() {
+  operationToDelete = null;
+  deleteModal.classList.add("hidden");
+}
+
+function confirmDeleteOperation() {
+  if (operationToDelete === null) return;
+
+  monthData.operations.splice(operationToDelete, 1);
+  saveData();
+  renderEverything();
+
+  operationToDelete = null;
+  deleteModal.classList.add("hidden");
+}
+
+
+/* 9. CHANGEMENT DE MOIS
    La confirmation est volontairement obligatoire : confirmer efface
    les budgets et opérations du mois affiché et crée un mois vierge. */
 let monthToOpen = null;
@@ -325,7 +371,7 @@ function confirmMonthChange() {
 }
 
 
-/* 9. NAVIGATION ENTRE LES DEUX PAGES */
+/* 10. NAVIGATION ENTRE LES DEUX PAGES */
 function showPage(pageId) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.toggle("active", page.id === pageId);
@@ -337,12 +383,37 @@ function showPage(pageId) {
 }
 
 
-/* 10. ÉVÉNEMENTS DES BOUTONS ET DES CHAMPS */
+/* 11. ÉVÉNEMENTS DES BOUTONS ET DES CHAMPS */
 // Bouton pour ajouter une opération et fermeture de la fenêtre.
 document.getElementById("add-operation").addEventListener("click", openOperationModal);
 document.querySelector(".close-modal").addEventListener("click", closeOperationModal);
 operationModal.addEventListener("click", event => {
   if (event.target === operationModal) closeOperationModal();
+});
+
+// Cliquer sur une carte ouvre le formulaire avec la catégorie préremplie.
+const categoryCards = document.getElementById("category-cards");
+categoryCards.addEventListener("click", event => {
+  const card = event.target.closest("[data-category]");
+  if (card) openOperationModal(card.dataset.category);
+});
+categoryCards.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const card = event.target.closest("[data-category]");
+  if (!card) return;
+  event.preventDefault();
+  openOperationModal(card.dataset.category);
+});
+
+// Suppression d'une opération avec confirmation.
+document.getElementById("operation-list").addEventListener("click", event => {
+  const button = event.target.closest("[data-operation-index]");
+  if (button) askToDeleteOperation(Number(button.dataset.operationIndex));
+});
+document.getElementById("cancel-delete").addEventListener("click", cancelDeleteOperation);
+document.getElementById("confirm-delete").addEventListener("click", confirmDeleteOperation);
+deleteModal.addEventListener("click", event => {
+  if (event.target === deleteModal) cancelDeleteOperation();
 });
 
 // Flèches de mois et confirmation.
@@ -377,7 +448,7 @@ document.getElementById("savings-budget").addEventListener("input", event => {
 });
 
 
-/* 11. DÉMARRAGE
+/* 12. DÉMARRAGE
    Quand le navigateur ouvre l'application, on dessine l'écran à partir
    des données récupérées dans localStorage. */
 renderEverything();

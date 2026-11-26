@@ -1,6 +1,6 @@
 // Service worker très simple : il met les fichiers principaux en cache
 // pour permettre de rouvrir l'application sans connexion internet.
-const CACHE_NAME = "mes-enveloppes-v1";
+const CACHE_NAME = "mes-enveloppes-v2";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
