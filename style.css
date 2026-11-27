@@ -366,3 +366,104 @@ h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
     max-width: none;
   }
 }
+
+
+/* ---------------------------------------------------------
+   V7 — en-tête sur une ligne et navigation mieux équilibrée
+   --------------------------------------------------------- */
+@media (max-width: 599px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .topbar > div:first-child {
+    min-width: 0;
+  }
+
+  .topbar .eyebrow {
+    margin-bottom: 5px;
+    font-size: 10px;
+    line-height: 1.25;
+    letter-spacing: 1.25px;
+    white-space: nowrap;
+  }
+
+  .topbar h1 {
+    font-size: clamp(20px, 5.7vw, 25px);
+    line-height: 1.05;
+    letter-spacing: -.8px;
+    white-space: nowrap;
+  }
+
+  .month-switcher {
+    align-self: center;
+    justify-self: end;
+    width: auto;
+    max-width: none;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 13px;
+  }
+
+  .month-switcher .icon-button {
+    width: 27px;
+    height: 31px;
+    flex: 0 0 27px;
+    font-size: 20px;
+    border-radius: 9px;
+  }
+
+  .month-label {
+    min-width: 82px;
+  }
+
+  .month-label strong {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .month-label span {
+    min-height: 9px;
+    margin-top: 1px;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .bottom-nav {
+    min-height: 92px;
+    padding-top: 9px;
+    padding-bottom: calc(13px + env(safe-area-inset-bottom));
+  }
+
+  .nav-button {
+    min-height: 62px;
+    gap: 5px;
+    padding-top: 3px;
+    padding-bottom: 8px;
+    align-content: center;
+  }
+
+  .nav-button span {
+    position: relative;
+    top: -4px;
+    font-size: 25px;
+    line-height: 1;
+  }
+
+  .nav-button small {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+}
+
+@media (min-width: 600px) {
+  .topbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
