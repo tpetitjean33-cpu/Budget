@@ -496,3 +496,21 @@ h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
 #overview-page.active {
   overscroll-behavior-y: none;
 }
+
+
+/* V9 — on abaisse le contenu de l'accueil pour l'éloigner
+   de la zone supérieure de Safari / de l'indicateur d'état iOS. */
+@supports selector(body:has(#overview-page.active)) {
+  body:has(#overview-page.active) .app {
+    padding-top: max(34px, calc(env(safe-area-inset-top) + 22px));
+  }
+}
+
+
+/* V10 — marge supérieure nettement plus importante sur l'accueil.
+   Le contenu commence plus bas pour éviter la zone de flou iOS. */
+@supports selector(body:has(#overview-page.active)) {
+  body:has(#overview-page.active) .app {
+    padding-top: max(78px, calc(env(safe-area-inset-top) + 64px));
+  }
+}
