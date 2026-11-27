@@ -77,6 +77,64 @@
       </section>
     </section>
 
+    <!-- PAGE 4 : abonnements et dépenses fixes -->
+    <section id="fixed-page" class="page">
+      <div class="section-heading">
+        <div>
+          <h2>Abonnements & fixes</h2>
+          <p>Tes prélèvements récurrents</p>
+        </div>
+      </div>
+
+      <section class="fixed-total-card">
+        <p>À mettre sur ton compte chaque mois</p>
+        <strong id="fixed-monthly-total">0,00 €</strong>
+        <small id="fixed-total-detail">Ta part mensuelle après partage</small>
+      </section>
+
+      <section class="fixed-add-card">
+        <h3>Ajouter une dépense fixe</h3>
+        <form id="fixed-form">
+          <label class="form-label" for="fixed-name">Nom</label>
+          <input id="fixed-name" type="text" maxlength="45" placeholder="Ex. : Netflix, assurance…" required>
+
+          <label class="form-label" for="fixed-amount">Montant total</label>
+          <div class="large-amount-input">
+            <input id="fixed-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required>
+            <span>€</span>
+          </div>
+
+          <label class="form-label" for="fixed-frequency">Fréquence</label>
+          <select id="fixed-frequency">
+            <option value="monthly">Tous les mois</option>
+            <option value="yearly">Une fois par an</option>
+          </select>
+
+          <label class="fixed-share-option">
+            <input id="fixed-shared" type="checkbox">
+            <span>
+              <strong>Diviser le coût par deux</strong>
+              <small>Le montant total reste affiché, mais seule la moitié est comptée pour ton compte.</small>
+            </span>
+          </label>
+
+          <button class="primary-button full-width" type="submit">＋ Ajouter à mes dépenses fixes</button>
+        </form>
+      </section>
+
+      <section class="recent-section">
+        <div class="section-heading compact">
+          <div>
+            <h2>Mes prélèvements</h2>
+            <p>Montant complet et ta part sont affichés</p>
+          </div>
+        </div>
+        <div id="fixed-list" class="fixed-list">
+          <p class="empty-state">Aucun abonnement ou dépense fixe pour le moment.</p>
+        </div>
+      </section>
+    </section>
+
     <!-- PAGE 2 : budgets et objectif à saisir -->
     <section id="budgets-page" class="page">
       <div class="section-heading">
@@ -115,6 +173,9 @@
       </button>
       <button class="nav-button" data-page="operations-page">
         <span>≡</span><small>Opérations</small>
+      </button>
+      <button class="nav-button" data-page="fixed-page">
+        <span>€</span><small>Fixes</small>
       </button>
     </nav>
   </main>

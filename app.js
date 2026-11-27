@@ -66,6 +66,32 @@ function loadData() {
 let monthData = loadData();
 
 
+/* 2 bis. ABONNEMENTS ET DÉPENSES FIXES
+   Ces dépenses sont conservées indépendamment du mois sélectionné. */
+const FIXED_STORAGE_KEY = "mes-enveloppes-fixed-costs";
+
+function loadFixedCosts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FIXED_STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    console.warn("Les dépenses fixes sauvegardées sont illisibles.", error);
+    return [];
+  }
+}
+
+let fixedCosts = loadFixedCosts();
+
+function saveFixedCosts() {
+  localStorage.setItem(FIXED_STORAGE_KEY, JSON.stringify(fixedCosts));
+}
+
+function getFixedMonthlyShare(item) {
+  const fullAmount = Number(item.amount) || 0;
+  const personalAmount = item.shared ? fullAmount / 2 : fullAmount;
+  return item.frequency === "yearly" ? personalAmount / 12 : personalAmount;
+}
+
 /* 3. STOCKAGE LOCAL
    localStorage garde les données dans le navigateur.
    Elles restent présentes après fermeture de la page, sur cet appareil. */
@@ -240,12 +266,47 @@ function renderBudgetFields() {
   document.getElementById("savings-budget").value = monthData.savingsGoal || "";
 }
 
+function renderFixedCosts() {
+  const list = document.getElementById("fixed-list");
+  const total = fixedCosts.reduce((sum, item) => sum + getFixedMonthlyShare(item), 0);
+  document.getElementById("fixed-monthly-total").textContent = formatMoney(total);
+  document.getElementById("fixed-total-detail").textContent =
+    `${fixedCosts.length} prélèvement${fixedCosts.length > 1 ? "s" : ""} • montant mensuel à prévoir`;
+
+  if (fixedCosts.length === 0) {
+    list.innerHTML = '<p class="empty-state">Aucun abonnement ou dépense fixe pour le moment.</p>';
+    return;
+  }
+
+  list.innerHTML = fixedCosts.map((item, index) => {
+    const fullAmount = Number(item.amount) || 0;
+    const personalAmount = item.shared ? fullAmount / 2 : fullAmount;
+    const frequencyLabel = item.frequency === "yearly" ? "par an" : "par mois";
+    const shareLabel = item.shared ? `Ta part : ${formatMoney(personalAmount)}` : "À ta charge";
+    return `
+      <div class="fixed-row">
+        <div class="fixed-row-main">
+          <strong>${escapeHTML(item.name)}</strong>
+          <small>${frequencyLabel} · ${shareLabel}</small>
+        </div>
+        <div class="fixed-row-amount">
+          <strong>${formatMoney(fullAmount)}</strong>
+          <small>${item.shared ? `Ta part : ${formatMoney(personalAmount)}` : "Montant complet"}</small>
+        </div>
+        <button class="fixed-delete" type="button" data-fixed-index="${index}"
+          aria-label="Supprimer ${escapeHTML(item.name)}" title="Supprimer">×</button>
+      </div>
+    `;
+  }).join("");
+}
+
 function renderEverything() {
   renderMonthHeader();
   renderCategoryCards();
   renderSavings();
   renderOperations();
   renderBudgetFields();
+  renderFixedCosts();
 }
 
 
@@ -447,6 +508,45 @@ document.getElementById("savings-budget").addEventListener("input", event => {
   renderSavings();
 });
 
+
+/* 12. ABONNEMENTS ET DÉPENSES FIXES */
+document.getElementById("fixed-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = document.getElementById("fixed-name").value.trim();
+  const amount = Number(document.getElementById("fixed-amount").value);
+  const frequency = document.getElementById("fixed-frequency").value;
+  const shared = document.getElementById("fixed-shared").checked;
+
+  if (!name || !Number.isFinite(amount) || amount <= 0) {
+    alert("Renseigne un nom et un montant supérieur à zéro.");
+    return;
+  }
+
+  fixedCosts.push({
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    name,
+    amount,
+    frequency,
+    shared
+  });
+
+  saveFixedCosts();
+  renderFixedCosts();
+  event.target.reset();
+  document.getElementById("fixed-frequency").value = "monthly";
+});
+
+document.getElementById("fixed-list").addEventListener("click", event => {
+  const button = event.target.closest("[data-fixed-index]");
+  if (!button) return;
+  const index = Number(button.dataset.fixedIndex);
+  const item = fixedCosts[index];
+  if (!item) return;
+  if (!confirm(`Supprimer « ${item.name} » de tes dépenses fixes ?`)) return;
+  fixedCosts.splice(index, 1);
+  saveFixedCosts();
+  renderFixedCosts();
+});
 
 /* 12. DÉMARRAGE
    Quand le navigateur ouvre l'application, on dessine l'écran à partir
