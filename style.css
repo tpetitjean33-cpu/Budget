@@ -467,3 +467,32 @@ h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
     justify-content: space-between;
   }
 }
+
+
+/* ---------------------------------------------------------
+   V8 — accueil fixe : évite le scroll élastique d'iOS
+   et le flou qui apparaît lorsqu'on tire la page vers le bas.
+   Les autres onglets restent défilables normalement.
+   --------------------------------------------------------- */
+@supports selector(body:has(#overview-page.active)) {
+  body:has(#overview-page.active) {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  body:has(#overview-page.active) .app {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Empêche le rebond vertical de Safari sur l'accueil. */
+#overview-page.active {
+  overscroll-behavior-y: none;
+}
