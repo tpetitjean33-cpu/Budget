@@ -24,37 +24,22 @@ const CATEGORIES = [
 ];
 
 
-/* 1 bis. CONNEXION SUPABASE
-   La clé publishable est conçue pour être utilisée dans le navigateur.
-   La sécurité réelle est assurée par l'authentification et les politiques RLS. */
+/* 1 bis. BASE SUPABASE PARTAGÉE SANS COMPTE
+   Tous les appareils utilisent la même ligne de shared_data (id = 1).
+   Accès public : toute personne disposant de l'URL et de la clé publique
+   peut lire/modifier ces données. */
 const SUPABASE_URL = "https://riaparwbanizpzcnfvyn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ny8j1MqL7UWIDGTn1TAfdQ_Hft_-O62";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-let currentUser = null;
 let cloudReady = false;
 let syncTimer = null;
-let initializedUserId = null;
+let syncInProgress = false;
+let syncQueuedAgain = false;
 
 function setSyncStatus(message) {
   const element = document.getElementById("sync-status");
   if (element) element.textContent = message;
-}
-
-function setAuthMessage(message) {
-  const element = document.getElementById("auth-message");
-  if (element) element.textContent = message;
-}
-
-function showAuthScreen(message = "") {
-  document.getElementById("auth-screen").classList.remove("hidden");
-  document.querySelector(".app").style.visibility = "hidden";
-  setAuthMessage(message);
-}
-
-function showAppScreen() {
-  document.getElementById("auth-screen").classList.add("hidden");
-  document.querySelector(".app").style.visibility = "visible";
 }
 
 function hasLocalContent() {
@@ -69,12 +54,9 @@ function hasLocalContent() {
 }
 
 function saveLocalBackup() {
-  const backup = {
-    monthData: monthData,
-    fixedCosts: fixedCosts,
-    savedAt: new Date().toISOString()
-  };
-  localStorage.setItem("mes-enveloppes-backup-before-supabase", JSON.stringify(backup));
+  localStorage.setItem("mes-enveloppes-backup-before-shared-supabase", JSON.stringify({
+    monthData, fixedCosts, savedAt: new Date().toISOString()
+  }));
 }
 
 function normalizeCloudData(data) {
@@ -90,100 +72,98 @@ function normalizeCloudData(data) {
   });
   if (!Array.isArray(cloudMonth.operations)) cloudMonth.operations = [];
   if (!Array.isArray(result.fixedCosts)) result.fixedCosts = [];
-
   return { monthData: cloudMonth, fixedCosts: result.fixedCosts };
 }
 
 async function writeCloudData() {
-  if (!currentUser || !cloudReady) return;
+  if (!cloudReady) return;
+  if (syncInProgress) {
+    syncQueuedAgain = true;
+    return;
+  }
+
+  syncInProgress = true;
   setSyncStatus("Synchronisation…");
-  const payload = {
-    user_id: currentUser.id,
-    data: {
-      monthData: monthData,
-      fixedCosts: fixedCosts
-    },
-    updated_at: new Date().toISOString()
-  };
-
   const { error } = await supabaseClient
-    .from("user_data")
-    .upsert(payload, { onConflict: "user_id" });
+    .from("shared_data")
+    .upsert({
+      id: 1,
+      data: { monthData, fixedCosts },
+      updated_at: new Date().toISOString()
+    }, { onConflict: "id" });
 
+  syncInProgress = false;
   if (error) {
     console.error("Erreur de synchronisation Supabase :", error);
     setSyncStatus("Erreur de synchronisation");
     return;
   }
+
   setSyncStatus("Synchronisé");
+  if (syncQueuedAgain) {
+    syncQueuedAgain = false;
+    writeCloudData();
+  }
 }
 
 function queueCloudSync() {
-  if (!currentUser || !cloudReady) return;
+  if (!cloudReady) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    writeCloudData();
-  }, 700);
+  syncTimer = setTimeout(() => writeCloudData(), 700);
 }
 
-async function initializeAuthenticatedUser(user) {
-  if (!user || initializedUserId === user.id) return;
-  initializedUserId = user.id;
-  currentUser = user;
-  cloudReady = false;
-  showAppScreen();
-  setSyncStatus("Chargement des données…");
-
-  // Sauvegarde locale de sécurité avant toute lecture ou migration cloud.
+async function initializeSharedDatabase() {
+  setSyncStatus("Connexion à Supabase…");
   saveLocalBackup();
 
   const { data: cloudRow, error } = await supabaseClient
-    .from("user_data")
-    .select("data")
-    .eq("user_id", user.id)
+    .from("shared_data")
+    .select("id,data")
+    .eq("id", 1)
     .maybeSingle();
 
   if (error) {
-    console.error("Impossible de lire Supabase :", error);
-    setSyncStatus("Connexion impossible");
-    alert("Impossible de récupérer tes données Supabase. Tes données locales sont conservées. Vérifie les politiques RLS et ta connexion.");
-    cloudReady = false;
+    console.error("Erreur de lecture Supabase :", error);
+    setSyncStatus("Erreur de connexion");
+    alert("Impossible de lire la base partagée. Vérifie que le SQL de configuration a bien été exécuté. Tes données locales sont conservées.");
     renderEverything();
     return;
   }
 
+  const alreadySyncedHere = localStorage.getItem("mes-enveloppes-shared-cloud-initialized") === "yes";
+
   if (!cloudRow) {
-    // Première connexion : on migre les données de ce navigateur vers Supabase.
     const { error: insertError } = await supabaseClient
-      .from("user_data")
+      .from("shared_data")
       .insert({
-        user_id: user.id,
-        data: { monthData: monthData, fixedCosts: fixedCosts },
+        id: 1,
+        data: { monthData, fixedCosts },
         updated_at: new Date().toISOString()
       });
 
     if (insertError) {
-      console.error("Erreur pendant la migration initiale :", insertError);
-      setSyncStatus("Migration à vérifier");
-      alert("La base ne contient pas encore de données, mais le transfert initial a échoué. Tes données locales sont conservées. Vérifie les politiques RLS.");
+      console.error("Erreur de transfert initial :", insertError);
+      setSyncStatus("Transfert impossible");
+      alert("Le transfert initial a échoué. Tes données locales sont conservées. Vérifie les droits de la table shared_data.");
       renderEverything();
       return;
     }
 
     cloudReady = true;
+    localStorage.setItem("mes-enveloppes-shared-cloud-initialized", "yes");
     setSyncStatus("Données transférées");
     renderEverything();
     return;
   }
 
-  const localHasContent = hasLocalContent();
-  if (localHasContent) {
+  if (!alreadySyncedHere && hasLocalContent()) {
     const useCloud = confirm(
-      "Un jeu de données existe déjà dans Supabase.\n\nOK : charger les données Supabase sur cet appareil.\nAnnuler : conserver les données locales et les envoyer dans Supabase."
+      "Des données existent déjà dans la base partagée.\n\nOK : charger les données Supabase sur cet appareil.\nAnnuler : envoyer les données de cet appareil dans la base partagée (elles remplaceront les données actuelles)."
     );
+
     if (!useCloud) {
-      // L'utilisateur choisit explicitement les données locales comme version de référence.
       cloudReady = true;
+      localStorage.setItem("mes-enveloppes-shared-cloud-initialized", "yes");
       await writeCloudData();
       renderEverything();
       return;
@@ -195,59 +175,11 @@ async function initializeAuthenticatedUser(user) {
   fixedCosts = restored.fixedCosts;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(monthData));
   localStorage.setItem(FIXED_STORAGE_KEY, JSON.stringify(fixedCosts));
+  localStorage.setItem("mes-enveloppes-shared-cloud-initialized", "yes");
 
   cloudReady = true;
   setSyncStatus("Synchronisé");
   renderEverything();
-}
-
-async function handleSignIn(event) {
-  event.preventDefault();
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-password").value;
-  setAuthMessage("Connexion en cours…");
-  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-  if (error) {
-    setAuthMessage(error.message);
-    return;
-  }
-  await initializeAuthenticatedUser(data.user);
-}
-
-async function handleSignUp() {
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-password").value;
-  if (!email || password.length < 6) {
-    setAuthMessage("Indique une adresse e-mail et un mot de passe d'au moins 6 caractères.");
-    return;
-  }
-  setAuthMessage("Création du compte…");
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo: window.location.href }
-  });
-  if (error) {
-    setAuthMessage(error.message);
-    return;
-  }
-  if (data.session && data.user) {
-    await initializeAuthenticatedUser(data.user);
-  } else {
-    setAuthMessage("Compte créé ! Vérifie ta boîte e-mail pour confirmer ton adresse, puis reviens te connecter.");
-  }
-}
-
-async function handleLogout() {
-  const { error } = await supabaseClient.auth.signOut();
-  if (error) {
-    alert("Impossible de se déconnecter : " + error.message);
-    return;
-  }
-  currentUser = null;
-  cloudReady = false;
-  initializedUserId = null;
-  showAuthScreen("Tu es déconnecté.");
 }
 
 /* 2. LES DONNÉES DU MOIS
@@ -776,37 +708,10 @@ document.getElementById("fixed-list").addEventListener("click", event => {
   renderFixedCosts();
 });
 
-/* 13. DÉMARRAGE ET AUTHENTIFICATION */
-document.getElementById("auth-form").addEventListener("submit", handleSignIn);
-document.getElementById("signup-button").addEventListener("click", handleSignUp);
-document.getElementById("logout-button").addEventListener("click", handleLogout);
-
+/* 13. DÉMARRAGE SANS COMPTE */
 (async function startApplication() {
-  showAuthScreen();
-  const { data, error } = await supabaseClient.auth.getSession();
-
-  if (error) {
-    setAuthMessage("Impossible de vérifier la session : " + error.message);
-    return;
-  }
-
-  if (data.session && data.session.user) {
-    await initializeAuthenticatedUser(data.session.user);
-  } else {
-    setAuthMessage("Connecte-toi ou crée ton compte pour accéder à tes données.");
-  }
-
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (session && session.user) {
-      // setTimeout évite d'effectuer des appels Supabase directement dans le callback auth.
-      setTimeout(() => initializeAuthenticatedUser(session.user), 0);
-    } else if (event === "SIGNED_OUT") {
-      currentUser = null;
-      cloudReady = false;
-      initializedUserId = null;
-      showAuthScreen("Tu es déconnecté.");
-    }
-  });
+  renderEverything();
+  await initializeSharedDatabase();
 })();
 
 // Le Service Worker reste désactivé : les fichiers sont chargés directement
