@@ -27,7 +27,7 @@ const CATEGORIES = [
 /* 1 bis. CONNEXION SUPABASE
    La clé publishable est conçue pour être utilisée dans le navigateur.
    La sécurité réelle est assurée par l'authentification et les politiques RLS. */
-const SUPABASE_URL = "https://riaparwbanizpzncfvyn.supabase.co";
+const SUPABASE_URL = "https://riaparwbanizpzcnfvyn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ny8j1MqL7UWIDGTn1TAfdQ_Hft_-O62";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
