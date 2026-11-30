@@ -10,11 +10,33 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- Connexion Supabase : l'application reste protégée tant que l'utilisateur n'est pas connecté. -->
+  <section id="auth-screen" class="auth-screen" aria-label="Connexion à Mes enveloppes">
+    <div class="auth-card">
+      <p class="eyebrow">MON CARNET DE COMPTE</p>
+      <h1>Mes enveloppes</h1>
+      <p class="auth-intro">Connecte-toi pour retrouver tes budgets et les synchroniser entre tes appareils.</p>
+      <form id="auth-form">
+        <label class="form-label" for="auth-email">Adresse e-mail</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="ton@email.com" required>
+        <label class="form-label" for="auth-password">Mot de passe</label>
+        <input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Au moins 6 caractères" required>
+        <button class="primary-button full-width" id="login-button" type="submit">Se connecter</button>
+        <button class="secondary-button full-width" id="signup-button" type="button">Créer mon compte</button>
+      </form>
+      <p id="auth-message" class="auth-message" role="status"></p>
+    </div>
+  </section>
   <main class="app">
     <header class="topbar">
       <div>
         <p class="eyebrow">MON CARNET DE COMPTE</p>
         <h1>Mes enveloppes</h1>
+        <div class="cloud-account">
+          <span id="sync-status">Connexion à Supabase…</span>
+          <button id="logout-button" type="button">Déconnexion</button>
+        </div>
       </div>
       <div class="month-switcher" aria-label="Changer de mois">
         <button class="icon-button" id="previous-month" aria-label="Mois précédent">‹</button>
@@ -244,6 +266,7 @@
     </section>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>

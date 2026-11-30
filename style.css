@@ -514,3 +514,52 @@ h1 { margin: 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -1px; }
     padding-top: max(78px, calc(env(safe-area-inset-top) + 64px));
   }
 }
+
+
+/* Connexion et synchronisation Supabase */
+.auth-screen {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--background);
+}
+.auth-screen.hidden { display: none; }
+.auth-card {
+  width: min(100%, 420px);
+  padding: 26px 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.auth-card h1 { margin: 0; font-size: 27px; }
+.auth-intro { margin: 10px 0 22px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.auth-card input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fafbfe;
+  color: var(--text);
+  outline-color: var(--primary);
+}
+.auth-card .form-label { display: block; margin: 14px 0 6px; }
+.auth-card .primary-button { margin-top: 18px; }
+.auth-card .secondary-button { width: 100%; margin-top: 9px; }
+.auth-message { min-height: 18px; margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.cloud-account { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+#sync-status { color: var(--muted); font-size: 9px; }
+#logout-button {
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 9px;
+}
+@media (max-width: 599px) {
+  .cloud-account { gap: 6px; }
+}

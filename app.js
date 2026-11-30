@@ -24,6 +24,232 @@ const CATEGORIES = [
 ];
 
 
+/* 1 bis. CONNEXION SUPABASE
+   La clé publishable est conçue pour être utilisée dans le navigateur.
+   La sécurité réelle est assurée par l'authentification et les politiques RLS. */
+const SUPABASE_URL = "https://riaparwbanizpzncfvyn.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Ny8j1MqL7UWIDGTn1TAfdQ_Hft_-O62";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+let currentUser = null;
+let cloudReady = false;
+let syncTimer = null;
+let initializedUserId = null;
+
+function setSyncStatus(message) {
+  const element = document.getElementById("sync-status");
+  if (element) element.textContent = message;
+}
+
+function setAuthMessage(message) {
+  const element = document.getElementById("auth-message");
+  if (element) element.textContent = message;
+}
+
+function showAuthScreen(message = "") {
+  document.getElementById("auth-screen").classList.remove("hidden");
+  document.querySelector(".app").style.visibility = "hidden";
+  setAuthMessage(message);
+}
+
+function showAppScreen() {
+  document.getElementById("auth-screen").classList.add("hidden");
+  document.querySelector(".app").style.visibility = "visible";
+}
+
+function hasLocalContent() {
+  const hasBudgets = monthData && monthData.budgets &&
+    Object.values(monthData.budgets).some(value => Number(value) > 0);
+  return Boolean(
+    (monthData && Array.isArray(monthData.operations) && monthData.operations.length) ||
+    hasBudgets ||
+    (monthData && Number(monthData.savingsGoal) > 0) ||
+    (Array.isArray(fixedCosts) && fixedCosts.length)
+  );
+}
+
+function saveLocalBackup() {
+  const backup = {
+    monthData: monthData,
+    fixedCosts: fixedCosts,
+    savedAt: new Date().toISOString()
+  };
+  localStorage.setItem("mes-enveloppes-backup-before-supabase", JSON.stringify(backup));
+}
+
+function normalizeCloudData(data) {
+  const result = data && typeof data === "object" ? data : {};
+  const cloudMonth = result.monthData && typeof result.monthData === "object"
+    ? result.monthData
+    : createEmptyMonth(getCurrentMonthKey());
+
+  if (!cloudMonth.month) cloudMonth.month = getCurrentMonthKey();
+  if (!cloudMonth.budgets || typeof cloudMonth.budgets !== "object") cloudMonth.budgets = {};
+  CATEGORIES.forEach(category => {
+    if (cloudMonth.budgets[category.id] === undefined) cloudMonth.budgets[category.id] = 0;
+  });
+  if (!Array.isArray(cloudMonth.operations)) cloudMonth.operations = [];
+  if (!Array.isArray(result.fixedCosts)) result.fixedCosts = [];
+
+  return { monthData: cloudMonth, fixedCosts: result.fixedCosts };
+}
+
+async function writeCloudData() {
+  if (!currentUser || !cloudReady) return;
+  setSyncStatus("Synchronisation…");
+  const payload = {
+    user_id: currentUser.id,
+    data: {
+      monthData: monthData,
+      fixedCosts: fixedCosts
+    },
+    updated_at: new Date().toISOString()
+  };
+
+  const { error } = await supabaseClient
+    .from("user_data")
+    .upsert(payload, { onConflict: "user_id" });
+
+  if (error) {
+    console.error("Erreur de synchronisation Supabase :", error);
+    setSyncStatus("Erreur de synchronisation");
+    return;
+  }
+  setSyncStatus("Synchronisé");
+}
+
+function queueCloudSync() {
+  if (!currentUser || !cloudReady) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    writeCloudData();
+  }, 700);
+}
+
+async function initializeAuthenticatedUser(user) {
+  if (!user || initializedUserId === user.id) return;
+  initializedUserId = user.id;
+  currentUser = user;
+  cloudReady = false;
+  showAppScreen();
+  setSyncStatus("Chargement des données…");
+
+  // Sauvegarde locale de sécurité avant toute lecture ou migration cloud.
+  saveLocalBackup();
+
+  const { data: cloudRow, error } = await supabaseClient
+    .from("user_data")
+    .select("data")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Impossible de lire Supabase :", error);
+    setSyncStatus("Connexion impossible");
+    alert("Impossible de récupérer tes données Supabase. Tes données locales sont conservées. Vérifie les politiques RLS et ta connexion.");
+    cloudReady = false;
+    renderEverything();
+    return;
+  }
+
+  if (!cloudRow) {
+    // Première connexion : on migre les données de ce navigateur vers Supabase.
+    const { error: insertError } = await supabaseClient
+      .from("user_data")
+      .insert({
+        user_id: user.id,
+        data: { monthData: monthData, fixedCosts: fixedCosts },
+        updated_at: new Date().toISOString()
+      });
+
+    if (insertError) {
+      console.error("Erreur pendant la migration initiale :", insertError);
+      setSyncStatus("Migration à vérifier");
+      alert("La base ne contient pas encore de données, mais le transfert initial a échoué. Tes données locales sont conservées. Vérifie les politiques RLS.");
+      renderEverything();
+      return;
+    }
+
+    cloudReady = true;
+    setSyncStatus("Données transférées");
+    renderEverything();
+    return;
+  }
+
+  const localHasContent = hasLocalContent();
+  if (localHasContent) {
+    const useCloud = confirm(
+      "Un jeu de données existe déjà dans Supabase.\n\nOK : charger les données Supabase sur cet appareil.\nAnnuler : conserver les données locales et les envoyer dans Supabase."
+    );
+    if (!useCloud) {
+      // L'utilisateur choisit explicitement les données locales comme version de référence.
+      cloudReady = true;
+      await writeCloudData();
+      renderEverything();
+      return;
+    }
+  }
+
+  const restored = normalizeCloudData(cloudRow.data);
+  monthData = restored.monthData;
+  fixedCosts = restored.fixedCosts;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(monthData));
+  localStorage.setItem(FIXED_STORAGE_KEY, JSON.stringify(fixedCosts));
+
+  cloudReady = true;
+  setSyncStatus("Synchronisé");
+  renderEverything();
+}
+
+async function handleSignIn(event) {
+  event.preventDefault();
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  setAuthMessage("Connexion en cours…");
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    setAuthMessage(error.message);
+    return;
+  }
+  await initializeAuthenticatedUser(data.user);
+}
+
+async function handleSignUp() {
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  if (!email || password.length < 6) {
+    setAuthMessage("Indique une adresse e-mail et un mot de passe d'au moins 6 caractères.");
+    return;
+  }
+  setAuthMessage("Création du compte…");
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: window.location.href }
+  });
+  if (error) {
+    setAuthMessage(error.message);
+    return;
+  }
+  if (data.session && data.user) {
+    await initializeAuthenticatedUser(data.user);
+  } else {
+    setAuthMessage("Compte créé ! Vérifie ta boîte e-mail pour confirmer ton adresse, puis reviens te connecter.");
+  }
+}
+
+async function handleLogout() {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) {
+    alert("Impossible de se déconnecter : " + error.message);
+    return;
+  }
+  currentUser = null;
+  cloudReady = false;
+  initializedUserId = null;
+  showAuthScreen("Tu es déconnecté.");
+}
+
 /* 2. LES DONNÉES DU MOIS
    On ne conserve volontairement qu'un seul mois à la fois.
    Un mois contient les budgets, l'objectif d'épargne et les opérations. */
@@ -84,6 +310,7 @@ let fixedCosts = loadFixedCosts();
 
 function saveFixedCosts() {
   localStorage.setItem(FIXED_STORAGE_KEY, JSON.stringify(fixedCosts));
+  queueCloudSync();
 }
 
 function getFixedMonthlyShare(item) {
@@ -97,6 +324,7 @@ function getFixedMonthlyShare(item) {
    Elles restent présentes après fermeture de la page, sur cet appareil. */
 function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(monthData));
+  queueCloudSync();
 }
 
 
@@ -548,11 +776,38 @@ document.getElementById("fixed-list").addEventListener("click", event => {
   renderFixedCosts();
 });
 
-/* 12. DÉMARRAGE
-   Quand le navigateur ouvre l'application, on dessine l'écran à partir
-   des données récupérées dans localStorage. */
-renderEverything();
+/* 13. DÉMARRAGE ET AUTHENTIFICATION */
+document.getElementById("auth-form").addEventListener("submit", handleSignIn);
+document.getElementById("signup-button").addEventListener("click", handleSignUp);
+document.getElementById("logout-button").addEventListener("click", handleLogout);
 
-// Le Service Worker est volontairement désactivé.
-// L'application charge directement les fichiers depuis GitHub Pages.
-// Cela évite que Safari conserve une ancienne version pendant le développement.
+(async function startApplication() {
+  showAuthScreen();
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    setAuthMessage("Impossible de vérifier la session : " + error.message);
+    return;
+  }
+
+  if (data.session && data.session.user) {
+    await initializeAuthenticatedUser(data.session.user);
+  } else {
+    setAuthMessage("Connecte-toi ou crée ton compte pour accéder à tes données.");
+  }
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (session && session.user) {
+      // setTimeout évite d'effectuer des appels Supabase directement dans le callback auth.
+      setTimeout(() => initializeAuthenticatedUser(session.user), 0);
+    } else if (event === "SIGNED_OUT") {
+      currentUser = null;
+      cloudReady = false;
+      initializedUserId = null;
+      showAuthScreen("Tu es déconnecté.");
+    }
+  });
+})();
+
+// Le Service Worker reste désactivé : les fichiers sont chargés directement
+// depuis GitHub Pages pour simplifier les mises à jour pendant le développement.
